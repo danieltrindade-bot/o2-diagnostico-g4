@@ -1,0 +1,60 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
+
+export const Route = createFileRoute("/")({
+  component: LandingPage,
+});
+
+function LandingPage() {
+  return (
+    <div className="min-h-[calc(100vh-3.5rem)] bg-background text-foreground flex flex-col">
+      {/* ── Logos: G4 + O2 sobre faixa clara ── */}
+      <section className="bg-white">
+        <div className="mx-auto max-w-4xl px-6 py-10 flex items-center justify-center gap-6 sm:gap-10">
+          <img src="/logo-g4.svg" alt="G4" className="h-9 sm:h-12 w-auto" />
+          <span className="h-10 sm:h-12 w-px bg-neutral-300" aria-hidden />
+          <img src="/logo-o2-black.png" alt="O2 Inc" className="h-9 sm:h-12 w-auto" />
+        </div>
+      </section>
+
+      {/* ── Mensagem da parceria + CTA ── */}
+      <section className="relative flex-1 flex items-center justify-center px-6 py-16 overflow-hidden">
+        <div
+          className="absolute inset-0 pointer-events-none opacity-40"
+          style={{
+            background:
+              "radial-gradient(600px circle at 50% 30%, rgba(0,232,95,0.12), transparent 60%)",
+          }}
+        />
+        <div className="relative max-w-3xl text-center">
+          <div className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs text-muted-foreground mb-8">
+            <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
+            Diagnóstico financeiro gratuito
+          </div>
+
+          <p className="text-xl sm:text-2xl md:text-3xl leading-relaxed font-medium text-foreground/90">
+            A O2 Inc vem há 9 anos ajudando empresários a tomarem decisões mais
+            estratégicas, unindo especialistas financeiros, metodologia
+            proprietária e plataforma de inteligência. Agora em parceria com o
+            G4, estamos possibilitando que ainda mais empresas entendam o que
+            está acontecendo no seu financeiro e possam corrigir para gerar mais{" "}
+            <span className="font-black text-primary">LUCRO E CAIXA</span>.
+          </p>
+
+          <div className="mt-12">
+            <Link to="/diagnostico">
+              <Button size="lg" className="rounded-md text-base px-8 h-12">
+                Faça seu diagnóstico agora <ArrowRight className="ml-2 h-4 w-4" />
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <footer className="border-t border-border py-6 px-6 text-center text-xs text-muted-foreground">
+        © {new Date().getFullYear()} O2 Inc · G4. Todos os direitos reservados.
+      </footer>
+    </div>
+  );
+}
