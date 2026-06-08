@@ -25,14 +25,11 @@ export type NewDiagnostic = Omit<DiagnosticRecord, "id" | "created_at">;
 
 export async function insertDiagnostic(
   record: NewDiagnostic,
-): Promise<{ id: string | null; error: string | null }> {
-  const { data, error } = await supabase
-    .from("diagnostics")
-    .insert(record)
-    .select("id")
-    .single();
-  if (error) return { id: null, error: error.message };
-  return { id: data?.id ?? null, error: null };
+): Promise<{ error: string | null }> {
+  // Sem .select(): o insert público não pede o registro de volta, pois o
+  // `anon` não tem (e não deve ter) permissão de leitura na tabela.
+  const { error } = await supabase.from("diagnostics").insert(record);
+  return { error: error?.message ?? null };
 }
 
 export async function listDiagnostics(): Promise<{

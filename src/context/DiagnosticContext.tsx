@@ -52,7 +52,7 @@ interface Ctx {
   setState: (partial: Partial<DiagnosticState>) => void;
   goTo: (screen: 1 | 2) => void;
   reset: () => void;
-  submitDiagnostic: () => Promise<{ id: string | null; error: string | null }>;
+  submitDiagnostic: () => Promise<{ error: string | null }>;
 }
 
 const DiagnosticContext = createContext<Ctx | null>(null);
@@ -98,7 +98,7 @@ export function DiagnosticProvider({ children }: { children: ReactNode }) {
     const lossMin = costRows.reduce((s, r) => s + r.min, 0);
     const lossMax = costRows.reduce((s, r) => s + r.max, 0);
 
-    const { id, error } = await insertDiagnostic({
+    const { error } = await insertDiagnostic({
       name: state.name.trim(),
       company: state.company.trim(),
       email: state.email.trim(),
@@ -114,8 +114,8 @@ export function DiagnosticProvider({ children }: { children: ReactNode }) {
       loss_max: lossMax,
     });
 
-    if (id) setStateRaw((prev) => ({ ...prev, submittedId: id }));
-    return { id, error };
+    if (!error) setStateRaw((prev) => ({ ...prev, submittedId: "ok" }));
+    return { error };
   }, [state]);
 
   return (
