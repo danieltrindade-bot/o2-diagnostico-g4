@@ -1,15 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import {
-  LogOut,
-  Search,
-  Download,
-  ChevronDown,
-  ChevronUp,
-  Loader2,
-  Inbox,
-} from "lucide-react";
+import { LogOut, Search, Download, ChevronDown, ChevronUp, Loader2, Inbox } from "lucide-react";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -52,8 +44,23 @@ function formatDateTime(iso: string): string {
 
 function toCSV(rows: DiagnosticRecord[]): string {
   const headers = [
-    "Data", "Nome", "Empresa", "E-mail", "WhatsApp", "Faturamento",
-    "Nota", "Maturidade", "Perda min (mês)", "Perda max (mês)", "Desafios", "Outro desafio",
+    "Data",
+    "Nome",
+    "Empresa",
+    "E-mail",
+    "WhatsApp",
+    "Faturamento",
+    "Nota",
+    "Maturidade",
+    "Perda min (mês)",
+    "Perda max (mês)",
+    "Desafios",
+    "Outro desafio",
+    "UTM Source",
+    "UTM Medium",
+    "UTM Campaign",
+    "UTM Term",
+    "UTM Content",
   ];
   const escape = (v: string) => `"${String(v).replace(/"/g, '""')}"`;
   const lines = rows.map((r) =>
@@ -70,7 +77,14 @@ function toCSV(rows: DiagnosticRecord[]): string {
       String(r.loss_max),
       r.challenges.join("; "),
       r.challenges_other,
-    ].map(escape).join(","),
+      r.utm_source,
+      r.utm_medium,
+      r.utm_campaign,
+      r.utm_term,
+      r.utm_content,
+    ]
+      .map(escape)
+      .join(","),
   );
   return [headers.map(escape).join(","), ...lines].join("\n");
 }
@@ -215,6 +229,11 @@ function LeadCard({
             <span>{r.whatsapp}</span>
             <span>{formatBRL(r.revenue_monthly)}/mês</span>
             <span>{formatDateTime(r.created_at)}</span>
+            {(r.utm_campaign || r.utm_source || r.utm_content) && (
+              <span className="inline-flex items-center rounded-full border border-border px-2 py-0.5 text-xs">
+                {[r.utm_source, r.utm_campaign, r.utm_content].filter(Boolean).join(" · ")}
+              </span>
+            )}
           </div>
         </div>
         {open ? (
@@ -227,17 +246,42 @@ function LeadCard({
       {open && (
         <div className="border-t border-border p-5 space-y-5">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
-            <Info label="Perda estimada (mês)" value={`${formatBRL(r.loss_min)} — ${formatBRL(r.loss_max)}`} />
-            <Info label="Perda estimada (ano)" value={`${formatBRL(r.loss_min * 12)} — ${formatBRL(r.loss_max * 12)}`} />
+            <Info
+              label="Perda estimada (mês)"
+              value={`${formatBRL(r.loss_min)} — ${formatBRL(r.loss_max)}`}
+            />
+            <Info
+              label="Perda estimada (ano)"
+              value={`${formatBRL(r.loss_min * 12)} — ${formatBRL(r.loss_max * 12)}`}
+            />
             <Info label="Faturamento usado" value={`${formatBRL(r.revenue_monthly)}/mês`} />
           </div>
 
+          {(r.utm_source || r.utm_medium || r.utm_campaign || r.utm_term || r.utm_content) && (
+            <div>
+              <p className="text-xs uppercase tracking-wider text-muted-foreground mb-2">
+                Origem (UTM)
+              </p>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-sm">
+                {r.utm_source && <Info label="Source" value={r.utm_source} />}
+                {r.utm_medium && <Info label="Medium" value={r.utm_medium} />}
+                {r.utm_campaign && <Info label="Campaign" value={r.utm_campaign} />}
+                {r.utm_term && <Info label="Term" value={r.utm_term} />}
+                {r.utm_content && <Info label="Content" value={r.utm_content} />}
+              </div>
+            </div>
+          )}
+
           {(r.challenges.length > 0 || r.challenges_other) && (
             <div>
-              <p className="text-xs uppercase tracking-wider text-muted-foreground mb-2">Desafios</p>
+              <p className="text-xs uppercase tracking-wider text-muted-foreground mb-2">
+                Desafios
+              </p>
               <div className="flex flex-wrap gap-2">
                 {r.challenges.map((c) => (
-                  <span key={c} className="rounded-full border border-border px-3 py-1 text-xs">{c}</span>
+                  <span key={c} className="rounded-full border border-border px-3 py-1 text-xs">
+                    {c}
+                  </span>
                 ))}
               </div>
               {r.challenges_other && (

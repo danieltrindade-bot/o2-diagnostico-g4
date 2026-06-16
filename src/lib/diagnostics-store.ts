@@ -19,13 +19,17 @@ export interface DiagnosticRecord {
   maturity_label: string;
   loss_min: number;
   loss_max: number;
+  /** Parâmetros de campanha (UTM) capturados na primeira visita. */
+  utm_source: string;
+  utm_medium: string;
+  utm_campaign: string;
+  utm_term: string;
+  utm_content: string;
 }
 
 export type NewDiagnostic = Omit<DiagnosticRecord, "id" | "created_at">;
 
-export async function insertDiagnostic(
-  record: NewDiagnostic,
-): Promise<{ error: string | null }> {
+export async function insertDiagnostic(record: NewDiagnostic): Promise<{ error: string | null }> {
   // Sem .select(): o insert público não pede o registro de volta, pois o
   // `anon` não tem (e não deve ter) permissão de leitura na tabela.
   const { error } = await supabase.from("diagnostics").insert(record);

@@ -20,8 +20,21 @@ create table if not exists public.diagnostics (
   grade            integer not null default 0,
   maturity_label   text not null default '',
   loss_min         numeric not null default 0,
-  loss_max         numeric not null default 0
+  loss_max         numeric not null default 0,
+  utm_source       text not null default '',
+  utm_medium       text not null default '',
+  utm_campaign     text not null default '',
+  utm_term         text not null default '',
+  utm_content      text not null default ''
 );
+
+-- Colunas UTM (aditivo) — seguro rodar em bancos já existentes em produção.
+-- Apenas ADD COLUMN IF NOT EXISTS; nenhum dado existente é alterado.
+alter table public.diagnostics add column if not exists utm_source   text not null default '';
+alter table public.diagnostics add column if not exists utm_medium   text not null default '';
+alter table public.diagnostics add column if not exists utm_campaign text not null default '';
+alter table public.diagnostics add column if not exists utm_term     text not null default '';
+alter table public.diagnostics add column if not exists utm_content  text not null default '';
 
 create index if not exists diagnostics_created_at_idx
   on public.diagnostics (created_at desc);

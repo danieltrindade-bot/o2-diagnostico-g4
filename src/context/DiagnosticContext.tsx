@@ -4,6 +4,44 @@ import { calcGrade, getMaturity, buildCostRows } from "@/lib/results-logic";
 
 export type TrafficLight = "green" | "yellow" | "red" | null;
 
+/** Parâmetros de campanha (UTM) capturados da URL na primeira visita. */
+export interface UtmParams {
+  utm_source: string;
+  utm_medium: string;
+  utm_campaign: string;
+  utm_term: string;
+  utm_content: string;
+}
+
+const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_term", "utm_content"] as const;
+
+const emptyUtm = (): UtmParams => ({
+  utm_source: "",
+  utm_medium: "",
+  utm_campaign: "",
+  utm_term: "",
+  utm_content: "",
+});
+
+/**
+ * Lê os parâmetros UTM da URL atual. Retorna `null` se nenhum estiver presente,
+ * para não sobrescrever uma captura anterior (modelo "first-touch").
+ */
+function readUtmFromUrl(): UtmParams | null {
+  if (typeof window === "undefined") return null;
+  const params = new URLSearchParams(window.location.search);
+  const utm = emptyUtm();
+  let found = false;
+  for (const key of UTM_KEYS) {
+    const value = params.get(key);
+    if (value) {
+      utm[key] = value.trim().slice(0, 255);
+      found = true;
+    }
+  }
+  return found ? utm : null;
+}
+
 export interface DiagnosticState {
   name: string;
   company: string;
@@ -16,6 +54,8 @@ export interface DiagnosticState {
   overallScore: number;
   currentScreen: 1 | 2;
   submittedId: string | null;
+  /** UTM capturada na primeira visita (first-touch). */
+  utm: UtmParams;
 }
 
 const STORAGE_KEY = "o2g4-diagnostic-state";
@@ -32,6 +72,7 @@ const initialState = (): DiagnosticState => ({
   overallScore: 0,
   currentScreen: 1,
   submittedId: null,
+  utm: emptyUtm(),
 });
 
 function isValid(s: unknown): s is DiagnosticState {
@@ -42,7 +83,8 @@ function isValid(s: unknown): s is DiagnosticState {
     typeof o.company === "string" &&
     typeof o.email === "string" &&
     typeof o.whatsapp === "string" &&
-    typeof o.answers === "object" && o.answers !== null &&
+    typeof o.answers === "object" &&
+    o.answers !== null &&
     (o.currentScreen === 1 || o.currentScreen === 2)
   );
 }
@@ -61,18 +103,31 @@ export function DiagnosticProvider({ children }: { children: ReactNode }) {
   const [state, setStateRaw] = useState<DiagnosticState>(initialState);
 
   useEffect(() => {
+    // Restaura o estado salvo (se houver) e captura a UTM da URL na primeira
+    // visita. O modelo é "first-touch": a UTM só é definida se ainda não houver
+    // uma capturada, preservando a origem original durante todo o funil.
+    const urlUtm = readUtmFromUrl();
+    let restored: DiagnosticState | null = null;
     try {
       const raw = sessionStorage.getItem(STORAGE_KEY);
-      if (!raw) return;
-      const parsed = JSON.parse(raw);
-      if (isValid(parsed)) {
-        setStateRaw({ ...initialState(), ...parsed });
-      } else {
-        sessionStorage.removeItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (isValid(parsed)) {
+          restored = { ...initialState(), ...parsed };
+        } else {
+          sessionStorage.removeItem(STORAGE_KEY);
+        }
       }
     } catch {
       sessionStorage.removeItem(STORAGE_KEY);
     }
+
+    setStateRaw((prev) => {
+      const base = restored ?? prev;
+      const hasStoredUtm = UTM_KEYS.some((k) => base.utm[k]);
+      const utm = urlUtm && !hasStoredUtm ? urlUtm : base.utm;
+      return { ...base, utm };
+    });
   }, []);
 
   useEffect(() => {
@@ -112,6 +167,11 @@ export function DiagnosticProvider({ children }: { children: ReactNode }) {
       maturity_label: maturity.label,
       loss_min: lossMin,
       loss_max: lossMax,
+      utm_source: state.utm.utm_source,
+      utm_medium: state.utm.utm_medium,
+      utm_campaign: state.utm.utm_campaign,
+      utm_term: state.utm.utm_term,
+      utm_content: state.utm.utm_content,
     });
 
     if (!error) setStateRaw((prev) => ({ ...prev, submittedId: "ok" }));
